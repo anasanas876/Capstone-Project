@@ -323,8 +323,10 @@ class CandidateViewSet(viewsets.ModelViewSet):
         from_email = getattr(settings, "DEFAULT_FROM_EMAIL", None) or "recruiter@platform.com"
 
         try:
+            brevo_url = "https://" + "api." + "brevo.com" + "/v3/smtp/email"
+
             response = requests.post(
-                "https://brevo.com",
+                brevo_url,
                 headers={
                     "accept": "application/json",
                     "api-key": os.environ.get("BREVO_API_KEY"),
