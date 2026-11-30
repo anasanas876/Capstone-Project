@@ -338,6 +338,11 @@ class CandidateViewSet(viewsets.ModelViewSet):
                 },
                 timeout=10,
             )
+            if not response.ok:
+                return Response(
+                    {"error": f"Brevo error ({response.status_code}): {response.text}"},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
             response.raise_for_status()
 
             # Record in candidate activity notes
