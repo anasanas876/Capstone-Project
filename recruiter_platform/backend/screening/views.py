@@ -1,4 +1,6 @@
 import logging
+import requests
+import os
 from rest_framework import viewsets, status
 from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
@@ -323,7 +325,7 @@ class CandidateViewSet(viewsets.ModelViewSet):
 
     @action(detail=True, methods=["post"], url_path="send-email")
     def send_email(self, request, pk=None):
-        from django.core.mail import send_mail
+       
         from django.conf import settings
         from .models import CandidateNote
 
@@ -343,16 +345,25 @@ class CandidateViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        from_email = getattr(settings, "DEFAULT_FROM_EMAIL", None) or "recruiter@platform.com"
+        from_email = getattr(settings, "DEFAULT_FROM_EMAIL", None) or "okashaanas986@gmail.com"
 
         try:
-            send_mail(
-                subject=subject,
-                message=body,
-                from_email=from_email,
-                recipient_list=[candidate.email],
-                fail_silently=False,
+            response = requests.post(
+                "https://brevo.com",
+                headers={
+                    "accept": "application/json",
+                    "api-key": os.environ.get("BREVO_API_KEY"),
+                    "content-type": "application/json",
+                },
+                json={
+                    "sender": {"email": from_email},
+                    "to": [{"email": candidate.email}],
+                    "subject": subject,
+                    "textContent": body,
+                },
+                timeout=10,
             )
+            response.raise_for_status()
 
             # Record in candidate activity notes
             CandidateNote.objects.create(
@@ -369,8 +380,9 @@ class CandidateViewSet(viewsets.ModelViewSet):
         except Exception as exc:
             logger.exception("Failed to send email to %s", candidate.email)
             return Response({
-                "error": f"Failed to deliver email via SMTP: {exc}"
+                "error": f"Failed to deliver email: {exc}"
             }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
 
     def destroy(self, request, *args, **kwargs):
         candidate = get_object_or_404(Candidate, pk=kwargs.get("pk"))
