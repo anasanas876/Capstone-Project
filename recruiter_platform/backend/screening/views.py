@@ -298,31 +298,6 @@ class CandidateViewSet(viewsets.ModelViewSet):
 
         return Response(CandidateSerializer(candidate).data)
 
-    @action(detail=True, methods=["post"], url_path="add-note")
-    def add_note(self, request, pk=None):
-        candidate = self.get_object()
-        content = request.data.get("content", "").strip()
-        if not content:
-            return Response({"error": "Review/note content cannot be empty."}, status=status.HTTP_400_BAD_REQUEST)
-
-        author = request.data.get("author", "Recruiter").strip() or "Recruiter"
-        rating = request.data.get("rating")
-        if rating is not None:
-            try:
-                rating = int(rating)
-            except ValueError:
-                rating = None
-
-        from .models import CandidateNote
-        from .serializers import CandidateNoteSerializer
-        note = CandidateNote.objects.create(
-            candidate=candidate,
-            author=author,
-            content=content,
-            rating=rating
-        )
-        return Response(CandidateNoteSerializer(note).data, status=status.HTTP_201_CREATED)
-
     @action(detail=True, methods=["post"], url_path="send-email")
     def send_email(self, request, pk=None):
        
@@ -345,7 +320,7 @@ class CandidateViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        from_email = getattr(settings, "DEFAULT_FROM_EMAIL", None) or "okashaanas986@gmail.com"
+        from_email = getattr(settings, "DEFAULT_FROM_EMAIL", None) or "recruiter@platform.com"
 
         try:
             response = requests.post(
@@ -382,6 +357,7 @@ class CandidateViewSet(viewsets.ModelViewSet):
             return Response({
                 "error": f"Failed to deliver email: {exc}"
             }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
 
 
     def destroy(self, request, *args, **kwargs):
